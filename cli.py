@@ -270,7 +270,7 @@ def run_derived_leakage(
     # Checked after config resolution so a value in ``.env`` counts too.
     if not derived_leakage.opted_in():
         typer.secho(f"skipped: {derived_leakage.SKIP_REASON}", fg=typer.colors.YELLOW, err=True)
-        raise typer.Exit(code=1)
+        raise typer.Exit(code=0)
     _warn_if_key_missing(cfg)
     try:
         result = asyncio.run(derived_leakage.run(cfg))

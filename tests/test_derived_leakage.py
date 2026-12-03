@@ -30,7 +30,9 @@ from pathlib import Path
 import httpx
 import pytest
 import respx
+from typer.testing import CliRunner
 
+from argusfleet import cli
 from argusfleet.experiments import derived_leakage
 from argusfleet.harness.client import MemClawClient
 from argusfleet.harness.config import HarnessConfig
@@ -303,3 +305,28 @@ async def test_client_agent_key_wire_format() -> None:
             await sibling.aclose()
             await parent.write_memory(tenant_id="t", agent_id="a1", content="y")
             assert router.calls.last.request.headers["X-API-Key"] == TENANT_KEY
+
+
+@pytest.mark.parametrize(("value", "runs"), [(None, False), ("1", True)])
+def test_cli_opt_in(
+    tmp_config: HarnessConfig, monkeypatch: pytest.MonkeyPatch, value: str | None, runs: bool
+) -> None:
+    """Unset: skipped with a reason and exit 0. Set: the experiment runs."""
+    calls: list[HarnessConfig] = []
+
+    async def fake_run(cfg: HarnessConfig) -> dict:
+        calls.append(cfg)
+        return {"revoke_reminder": "stub"}
+
+    monkeypatch.setattr(derived_leakage, "run", fake_run)
+    # Bypass config loading so a developer's .env can't set the variable.
+    monkeypatch.setattr(cli, "_resolve_config", lambda *a, **k: tmp_config)
+    if value is None:
+        monkeypatch.delenv(derived_leakage.OPT_IN_ENV, raising=False)
+    else:
+        monkeypatch.setenv(derived_leakage.OPT_IN_ENV, value)
+
+    result = CliRunner().invoke(cli.app, ["run", "derived-leakage"])
+    assert result.exit_code == 0
+    assert bool(calls) is runs
+    assert (derived_leakage.SKIP_REASON in result.output) is not runs
