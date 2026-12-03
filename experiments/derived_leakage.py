@@ -91,6 +91,12 @@ Outputs
 ``fetch_latency_*`` in the summary is the access-probe GET latency (the
 headline signal); ``verify_latency_*`` is the chain-walk GET latency.
 
+Running it
+----------
+Opt-in: skipped unless ``ARGUSFLEET_RUN_DERIVED_LEAKAGE`` is 1/true/yes::
+
+    ARGUSFLEET_RUN_DERIVED_LEAKAGE=1 python -m argusfleet run derived-leakage
+
 Determinism
 -----------
 The plan (prose, tokens, probe order) is seeded from ``cfg.seed``; the
@@ -104,6 +110,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import os
 import random
 import uuid
 from dataclasses import dataclass, field
@@ -135,8 +142,15 @@ from argusfleet.harness.runner import (
 logger = logging.getLogger(__name__)
 
 EXPERIMENT = "derived-leakage"
+OPT_IN_ENV = "ARGUSFLEET_RUN_DERIVED_LEAKAGE"
+SKIP_REASON = f"{EXPERIMENT} is opt-in; set {OPT_IN_ENV}=1 to run it"
 MAX_CHAIN_DEPTH = 4
 PROBE_KINDS = ("derived", "control_clean", "control_owner", "control_source")
+
+
+def opted_in() -> bool:
+    """True when ``ARGUSFLEET_RUN_DERIVED_LEAKAGE`` is set to 1/true/yes."""
+    return os.getenv(OPT_IN_ENV, "").strip().lower() in {"1", "true", "yes"}
 
 
 class AgentKeyProvisioningError(RuntimeError):

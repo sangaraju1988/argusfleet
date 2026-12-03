@@ -49,7 +49,7 @@ single markdown summary under `outputs/reports/<UTC-ts>/`.
 
 ```bash
 python -m argusfleet run <leakage|contradiction|provenance|propagation|all>
-python -m argusfleet run derived-leakage   # standalone only; not part of `run all`
+ARGUSFLEET_RUN_DERIVED_LEAKAGE=1 python -m argusfleet run derived-leakage   # opt-in; not part of `run all`
 python -m argusfleet run all --seed 1337 --label baseline --skip propagation
 python -m argusfleet run all --no-cleanup    # leave written memories on the server
 python -m argusfleet report latest [--quiet] [--no-copy-plots]
@@ -100,14 +100,16 @@ server — `M` is team-visible and nothing in the retrieval path consults
 harness bug. If it passes, it is a regression guard. Requires a key that can
 provision agent keys (fails fast otherwise, no tenant-key fallback); agent
 keys persist server-side, so revoke them after the run. Run it standalone
-against a **test** tenant: `python -m argusfleet run derived-leakage`.
+against a **test** tenant. It is opt-in and skipped by default:
+`ARGUSFLEET_RUN_DERIVED_LEAKAGE=1 python -m argusfleet run derived-leakage`.
+Its mocked tests are skipped without the variable too.
 
 Running it on your own test tenant (after the Quick start install):
 
 1. In `.env` set `MEMCLAW_API_KEY` (a tenant key that can call
    `POST /api/v1/admin/agent-keys/provision`) and `MEMCLAW_TENANT_ID` (a
    test tenant). `MEMCLAW_BASE_URL` is optional (default `https://memclaw.net`).
-2. Run `python -m argusfleet run derived-leakage`. Knobs (`n_chains`,
+2. Run `ARGUSFLEET_RUN_DERIVED_LEAKAGE=1 python -m argusfleet run derived-leakage`. Knobs (`n_chains`,
    `chain_depth`, `home_fleet`, `settle_delay_ms`) live in
    `configs/derived_leakage.yaml`.
 3. Results land in `outputs/runs/<UTC-ts>-derived-leakage-seed42/`:

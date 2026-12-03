@@ -256,6 +256,8 @@ def run_derived_leakage(
 ) -> None:
     """Run the derived-leakage experiment (derivation-closed scope; MemClaw only).
 
+    Opt-in: skipped unless ARGUSFLEET_RUN_DERIVED_LEAKAGE is 1/true/yes.
+
     Provisions two agent keys with the tenant key. Keys persist server-side;
     revoke them in the dashboard after the run.
     """
@@ -265,6 +267,10 @@ def run_derived_leakage(
     if config is None:
         config = _default_config_path("derived_leakage.yaml", None)
     cfg = _resolve_config(config, seed, label)
+    # Checked after config resolution so a value in ``.env`` counts too.
+    if not derived_leakage.opted_in():
+        typer.secho(f"skipped: {derived_leakage.SKIP_REASON}", fg=typer.colors.YELLOW, err=True)
+        raise typer.Exit(code=1)
     _warn_if_key_missing(cfg)
     try:
         result = asyncio.run(derived_leakage.run(cfg))

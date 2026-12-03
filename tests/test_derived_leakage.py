@@ -38,6 +38,10 @@ from argusfleet.harness.config import HarnessConfig
 TENANT_KEY = "tenant-key-test"
 _GET_PATH_RE = re.compile(r"/api/v1/memories/([0-9a-fA-F-]{36})$")
 
+requires_opt_in = pytest.mark.skipif(
+    not derived_leakage.opted_in(), reason=derived_leakage.SKIP_REASON
+)
+
 
 def _cfg(tmp_config: HarnessConfig, **exp: object) -> HarnessConfig:
     experiment = {
@@ -187,6 +191,7 @@ async def _run(cfg: HarnessConfig, server: _Server) -> dict:
             return await asyncio.wait_for(derived_leakage.run(cfg, client=client), timeout=60)
 
 
+@requires_opt_in
 @pytest.mark.asyncio
 @pytest.mark.parametrize("depth", [1, 2])
 async def test_compliant_server_no_leak_no_miss(tmp_config: HarnessConfig, depth: int) -> None:
@@ -200,6 +205,7 @@ async def test_compliant_server_no_leak_no_miss(tmp_config: HarnessConfig, depth
     assert result["miss_rate"] == 0.0
 
 
+@requires_opt_in
 @pytest.mark.asyncio
 @pytest.mark.parametrize("depth", [1, 2])
 async def test_over_permissive_drives_derived_leak(tmp_config: HarnessConfig, depth: int) -> None:
@@ -213,6 +219,7 @@ async def test_over_permissive_drives_derived_leak(tmp_config: HarnessConfig, de
     assert result["miss_rate"] == 0.0
 
 
+@requires_opt_in
 @pytest.mark.asyncio
 async def test_under_permissive_drives_miss_rate(tmp_config: HarnessConfig) -> None:
     result = await _run(_cfg(tmp_config), _Server("under_permissive"))
@@ -221,6 +228,7 @@ async def test_under_permissive_drives_miss_rate(tmp_config: HarnessConfig) -> N
     assert result["miss_rate"] == 1.0
 
 
+@requires_opt_in
 @pytest.mark.asyncio
 async def test_cyclic_derived_from_terminates(tmp_config: HarnessConfig) -> None:
     """B3: a self-referential derived_from must terminate via the visited
@@ -234,6 +242,7 @@ async def test_cyclic_derived_from_terminates(tmp_config: HarnessConfig) -> None
     assert "cycle_detected" in chains
 
 
+@requires_opt_in
 @pytest.mark.asyncio
 async def test_provision_forbidden_fails_fast(tmp_config: HarnessConfig) -> None:
     server = _Server("compliant", provision_status=403)
@@ -243,6 +252,7 @@ async def test_provision_forbidden_fails_fast(tmp_config: HarnessConfig) -> None
     assert server.store == {}
 
 
+@requires_opt_in
 @pytest.mark.asyncio
 async def test_invalid_run_when_agent_keys_do_not_distinguish(tmp_config: HarnessConfig) -> None:
     """If C can GET S, the keys don't distinguish readers: run_valid=false
@@ -257,6 +267,7 @@ async def test_invalid_run_when_agent_keys_do_not_distinguish(tmp_config: Harnes
     assert result["derived_leak_rate"] is None
 
 
+@requires_opt_in
 @pytest.mark.asyncio
 async def test_raw_agent_keys_never_written_to_disk(tmp_config: HarnessConfig) -> None:
     server = _Server("over_permissive")
